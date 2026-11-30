@@ -2,17 +2,18 @@
 
 The first time a member posts in the greeting channel on a given day, the
 bot replies "ija el batal". One greeting per member per day, in that
-channel alone. The bot notices who posted and when, never what the
-message says: all it keeps is who was greeted on which day, and a day is
-the one Beirut is in, so the greeting comes back every morning.
+channel alone. An admin picks the channel with /setup; until then, nobody
+is greeted. The bot notices who posted and when, never what the message
+says: all it keeps is who was greeted on which day, and a day is the one
+Beirut is in, so the greeting comes back every morning.
 """
 
 from datetime import datetime, timezone
 
+import config
 import quick
 import store
 
-CHANNEL_ID = 1551963729627971617   # the channel the greeting is for
 GREETING = "ija el batal"
 
 
@@ -29,7 +30,8 @@ def greeted(member_id, now):
 
 
 async def on_message(message, now=None):
-    if message.channel.id != CHANNEL_ID or message.author.bot:
+    channel = config.get("greeting_channel")
+    if not channel or message.channel.id != channel or message.author.bot:
         return
     if not (message.content.strip() or message.attachments):
         return  # nothing was posted: a system message, not a member

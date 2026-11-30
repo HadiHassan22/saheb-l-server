@@ -1,9 +1,10 @@
 """The AutoMod rules the bot installs, and the words they watch for.
 
-AutoMod is the net and the bot is the judge. The "watch" rules only alert
-the bot, so a message is never removed for containing a word: most of what
-they catch is friends joking or swearing at the traffic, and the judge
-clears those for a fraction of a cent. That is why the lists can be broad.
+AutoMod is the net and the bot is the first reader. The "watch" rules
+only alert the bot, so a message is never removed for containing a word:
+most of what they catch is friends joking or swearing at the traffic, and
+the first check clears those for a fraction of a cent, so the admins only
+hear about the rest. That is why the lists can be broad.
 Only scams and posted phone numbers are blocked outright, because a
 scam link that waits for a verdict has already been clicked.
 
@@ -20,9 +21,9 @@ are wrapped; short or common ones are not, because `*نيك*` also matches
 SECTARIAN is narrower still: sect and community slurs, inflammatory
 political slogans and religious insults, the flashpoints of Lebanese talk.
 Ordinary political vocabulary (party names, politicians, beliefs) is left
-out on purpose. Those words mean nothing inside #politics-and-religion,
-where that talk belongs, and outside it the message is classified before
-anything happens to it (judge.py).
+out on purpose. Those words mean nothing inside the politics channel
+(/setup), where that talk belongs, and outside it the message is classified
+before it goes any further (judge.py).
 """
 
 import logging
@@ -90,7 +91,7 @@ ARABIC = [
 # Arabic written in Latin letters, with digits for the letters Latin lacks
 # (3 = ع, 7 = ح, 2 = ء, 5 = خ). Spelling varies too much for word lists,
 # so these are patterns. (?i) makes each one case-insensitive.
-ARABIZI = [
+LIBANEZY = [
     r"(?i)shar+m(o|ou|u)+t+(a|e)?h?",
     r"(?i)\b(m?[ae]?n[ae]?y+[ae]?k|mnay+ek|nay+ek|n[iy]+k+(ak|ik|ek|o)?)\b",
     r"(?i)\b(kos|k[ou]?s+|kess|kiss)\s*(e?m+[ae]k|o?mak|e?okht(ak|ek|ik)|ekhtak|e5tak)\b",
@@ -105,8 +106,8 @@ ARABIZI = [
 ]
 
 # Lebanese swearing in Latin letters that is easier to list than to
-# pattern: joined-up and variant spellings. Watched with ARABIZI.
-ARABIZI_WORDS = [
+# pattern: joined-up and variant spellings. Watched with LIBANEZY.
+LIBANEZY_WORDS = [
     # اير and زب
     "ayre", "ayri", "ayrak", "ayrik", "ayrek", "ayro", "ayreh", "ayree",
     "ayre fik", "ayri fik", "ayre feek", "ayri feek", "ayre bi", "ayri bi",
@@ -146,7 +147,7 @@ ARABIZI_WORDS = [
 # Sect and community slurs, inflammatory political slogans and religious
 # insults: a narrow list of sectarian and political flashpoints, not
 # general political vocabulary. Only watched, never blocked, and only
-# outside #politics-and-religion (see the module docstring).
+# outside the politics channel (see the module docstring).
 SECTARIAN = [
     "wahhabi", "wahabi", "safawi", "rafidhi", "nawasib", "majoos",
     "crusader", "crusaders", "zionist", "zionists",
@@ -172,11 +173,11 @@ BLOCK_PATTERNS = [
     r"\b(03|70|71|76|78|79|81)[\s/-]\d{6}\b",
 ]
 BLOCK_MESSAGE = ("Blocked: this looked like a scam or someone's phone "
-                 "number. It has been passed to the moderator.")
+                 "number. The admins may be told.")
 
 
 def community_words():
-    """Watch words changed by vote: {"added": [...], "removed": [...]}. Only
+    """Watch words admins changed: {"added": [...], "removed": [...]}. Only
     the watch lists change this way; what is blocked is the safety floor."""
     return store.load("watch_words", {"added": [], "removed": []})
 
@@ -185,8 +186,23 @@ def save_community_words(words):
     store.save("watch_words", words)
 
 
+def change_words(words, add):
+    """Add `words` to the watch lists, or take them out. Returns the words
+    as they were stored, lowercased."""
+    words = sorted({str(w).strip().casefold() for w in words if str(w).strip()})
+    saved = community_words()
+    if add:
+        saved["added"] = sorted(set(saved["added"]) | set(words))
+        saved["removed"] = [w for w in saved["removed"] if w not in words]
+    else:
+        saved["added"] = [w for w in saved["added"] if w not in words]
+        saved["removed"] = sorted(set(saved["removed"]) | set(words))
+    save_community_words(saved)
+    return words
+
+
 def sectarian_words():
-    """SECTARIAN as it is watched: less any word a vote removed."""
+    """SECTARIAN as it is watched: less any word an admin removed."""
     removed = set(community_words()["removed"])
     return [w for w in SECTARIAN if w not in removed]
 
@@ -220,12 +236,12 @@ def plan():
             type=T.keyword, keyword_filter=[w for w in ARABIC if w not in removed]), False),
     ]
     if words["added"]:
-        rules.append((PREFIX + "watch words added by vote", discord.AutoModTrigger(
+        rules.append((PREFIX + "watch words added by admins", discord.AutoModTrigger(
             type=T.keyword, keyword_filter=words["added"][:1000]), False))
     return rules + [
-        (PREFIX + "watch Arabizi", discord.AutoModTrigger(
-            type=T.keyword, keyword_filter=[w for w in ARABIZI_WORDS if w not in removed],
-            regex_patterns=ARABIZI), False),
+        (PREFIX + "watch Libanezy", discord.AutoModTrigger(
+            type=T.keyword, keyword_filter=[w for w in LIBANEZY_WORDS if w not in removed],
+            regex_patterns=LIBANEZY), False),
         (PREFIX + "watch sectarian talk", discord.AutoModTrigger(
             type=T.keyword, keyword_filter=sectarian_words()), False),
         (PREFIX + "block scams and phone numbers",

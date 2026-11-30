@@ -8,7 +8,6 @@ logs/
 # local env
 .venv/
 __pycache__/
-.selfupdate-summary.md
 
-# the owner's notes for Claude Code; never read by the self-update workflow
+# the owner's notes for Claude Code
 CLAUDE.local.md
