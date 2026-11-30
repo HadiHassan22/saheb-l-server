@@ -59,11 +59,6 @@ channel with who asked:
 **Avatars.** `/av` posts a member's avatar: pick a member, or leave it out
 for your own. Or tag Saheb and say "av @someone".
 
-**The daily greeting.** In the greeting channel (an admin picks it with
-`/setup`), the bot replies "ija el batal" to each member's first message
-of the day, Beirut time. It only notices who posted and when, never what
-the message says.
-
 ## Moderation
 
 AutoMod and members' 🚩 are the net. The bot reads what they catch and
@@ -162,9 +157,13 @@ another server needs no code change.
   are forgotten.
 - **On arrival** it installs its AutoMod rules and makes one private
   channel, `#saheb-admin`, for AutoMod's alerts and its reports. It
-  changes nothing else: no channels, no roles, no server settings.
+  changes nothing else: no channels, no roles, no server settings. A
+  server copied from another already has those rules under their plain
+  names, filling every slot Discord allows, so the bot takes them over
+  (renames them and points their alerts at the admin channel) instead of
+  adding its own beside them. Any other AutoMod rule is left alone.
 - **`/setup`** (admins) points it at another admin channel, picks the role
-  it pings, the greeting channel and the politics channel, or clears one.
+  it pings and the politics channel, or clears one.
 - **`/ai-key`** (the owner) sets the OpenRouter key and a monthly budget.
   Until then the bot can't chat and flagged messages aren't read, which
   it says in the admin channel; AutoMod's own blocks still work.
@@ -197,7 +196,6 @@ pauses until next month.
 | `scold.py` | Saheb's reply to a reported message, and to a 🚩 that broke no rule; no Discord |
 | `rules.py` | The rules of conduct the checks judge against |
 | `settings.py` | The moderation settings and their fixed ranges |
-| `greetings.py` | The daily "ija el batal" greeting |
 | `avatars.py` | `/av` |
 | `ai.py` | The OpenRouter key, every model call, and the monthly budget |
 | `store.py` | Saves state as JSON files on the volume |
@@ -219,8 +217,7 @@ pauses until next month.
    `GUILD_ID`.
 4. **As the server owner, run `/ai-key`** and paste an
    [OpenRouter](https://openrouter.ai/keys) key and a monthly budget.
-5. **Run `/setup`** to pick the role it pings and the greeting and
-   politics channels.
+5. **Run `/setup`** to pick the role it pings and the politics channel.
 
 ```sh
 python3 -m venv .venv

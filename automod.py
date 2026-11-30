@@ -60,9 +60,11 @@ ENGLISH = [
 ]
 
 # Spellings keywords can't list: letters spaced or dotted out ("n i g g a").
-# Two g's, so Niger and Nigeria are left alone.
+# Two g's, so Niger and Nigeria are left alone. The gaps are a short list
+# of characters, not \W: Discord refuses a pattern that compiles too big,
+# and \W between every letter did.
 ENGLISH_PATTERNS = [
-    r"(?i)\bn+[\W_]*[i1!|y]+[\W_]*[gq9]+[\W_]*[gq9]+[\W_]*(a+h?|[e3]+[\W_]*r+|uh|az)[\W_]*s?\b",
+    r"(?i)\bn+[ ._*-]*[i1!|y]+[ ._*-]*[gq9]+[ ._*-]*[gq9]+[ ._*-]*(a+h?|[e3]+[ ._*-]*r+|uh|az)s?\b",
 ]
 
 ARABIC = [
@@ -268,17 +270,36 @@ def _actions(alert_channel, block):
     return actions
 
 
+# What a rule of the bot's was called before, without the prefix.
+RENAMED = {"watch Arabizi": "watch Libanezy",
+           "watch words added by vote": "watch words added by admins"}
+
+
+def _own_name(name):
+    """The name the bot gives the rule called `name`. A server copied from
+    another (a template) carries the bot's rules without its prefix, and
+    they fill every slot Discord allows, so the bot takes those over
+    instead of failing to add its own beside them."""
+    short = name[len(PREFIX):] if name.startswith(PREFIX) else name
+    return PREFIX + RENAMED.get(short, short)
+
+
 async def install(guild, alert_channel):
     """Create the bot's rules, or bring existing ones back in line with the
-    plan. Rules someone else made are left alone."""
-    existing = {r.name: r for r in await guild.fetch_automod_rules()}
+    plan. A rule with one of the bot's names, prefixed or not, is the
+    bot's; any other rule is left alone."""
     planned = plan()
     wanted = {name for name, _, _ in planned}
-    for name, rule in existing.items():
-        if name.startswith(PREFIX) and name not in wanted:
+    existing = {}
+    for rule in await guild.fetch_automod_rules():
+        name = _own_name(rule.name)
+        if name in wanted and name not in existing:
+            existing[name] = rule
+        elif rule.name.startswith(PREFIX):
             await rule.delete(reason="No longer part of the bot's AutoMod rules")
     for name, trigger, block in planned:
         kwargs = dict(
+            name=name,
             trigger=trigger,
             actions=_actions(alert_channel, block),
             enabled=True,
@@ -293,7 +314,6 @@ async def install(guild, alert_channel):
             else:
                 kwargs["trigger"] = trigger
                 await guild.create_automod_rule(
-                    name=name, event_type=discord.AutoModRuleEventType.message_send,
-                    **kwargs)
+                    event_type=discord.AutoModRuleEventType.message_send, **kwargs)
         except discord.HTTPException as e:
             log.error(f"AutoMod rule {name!r} could not be installed: {e!r}")

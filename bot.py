@@ -22,7 +22,6 @@ import avatars  # noqa: E402  (store.py reads its directory from the environment
 import chat  # noqa: E402
 import config  # noqa: E402
 import flags  # noqa: E402
-import greetings  # noqa: E402
 import health  # noqa: E402
 import moderator  # noqa: E402
 import quick  # noqa: E402
@@ -40,8 +39,7 @@ class Bot(discord.Client):
         # Privileged: switch it on in the developer portal (Bot -> Message
         # Content Intent). It lets the bot read a message AutoMod or a
         # member's 🚩 flagged and the few before it, and answer messages
-        # that tag it or reply to it. Other messages are never read; the
-        # daily greeting only notices who posted, never what they said.
+        # that tag it or reply to it. Other messages are never read.
         intents.message_content = True
         # Privileged too (Bot -> Server Members Intent): finding a member
         # an admin names, and giving a role to every member.
@@ -98,7 +96,6 @@ class Bot(discord.Client):
     async def on_message(self, message):
         if self.home is None or message.guild is None or message.guild.id != self.home.id:
             return
-        await greetings.on_message(message)
         await chat.on_message(message)
 
 

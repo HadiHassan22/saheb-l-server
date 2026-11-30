@@ -42,7 +42,7 @@ routes Discord events to them.
 - **Where things are:** `config.py`. No server, channel or role id is in
   the code; they are learned at runtime and stored by id. `GUILD_ID`
   names the home server. `/setup` sets the admin channel and role and the
-  greeting and politics channels.
+  politics channel.
 - **Moderation:** AutoMod (`automod.py` word lists) and 🚩 (`flags.py`)
   flag; `moderator.py` gathers context, has `judge.py` route it (Jev,
   then Haiku when Jev is unsure), and reports to the admin channel with a

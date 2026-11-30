@@ -26,13 +26,13 @@ class Home(fakes.StoreCase):
     def test_moving_forgets_the_old_servers_ids(self):
         config.adopt(1)
         config.put("admin_channel", 111)
-        config.put("greeting_channel", 222)
+        config.put("politics_channel", 222)
         config.adopt(1)
         self.assertEqual(config.get("admin_channel"), 111)
         config.adopt(2)
         self.assertEqual(config.home_id(), 2)
         self.assertIsNone(config.get("admin_channel"))
-        self.assertIsNone(config.get("greeting_channel"))
+        self.assertIsNone(config.get("politics_channel"))
 
 
 class Admins(fakes.StoreCase):
@@ -54,6 +54,6 @@ class Admins(fakes.StoreCase):
         self.assertEqual(allowed.roles, [role])
 
     def test_the_summary_fits_a_message(self):
-        for name in ("admin_channel", "admin_role", "greeting_channel", "politics_channel"):
+        for name in ("admin_channel", "admin_role", "politics_channel"):
             config.put(name, 10 ** 19)
         self.assertLessEqual(len(config.summary(fakes.guild())), 2000)
