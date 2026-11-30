@@ -4,9 +4,9 @@
   pinned to one version because the thresholds were tuned on it.
 - The second look, and Saheb's reply to a flagged message, are Claude
   Haiku: rare, and they shape what the admins are told.
-- Chat is CHAT, Claude Haiku 5.5: it answers far more often, so it is
-  the one picked for following instructions and calling tools well at a
-  low price. It can do only what assistant.py's code allows.
+- Chat is CHAT, DeepSeek V4.1 Flash: it answers far more often, and
+  writes the server's Libanezy best of the models compared
+  (chat_eval.py). It can do only what assistant.py's code allows.
 
 Every call's cost is what OpenRouter says it billed; the listed prices are
 only a fallback. Every call goes only to providers with zero data
@@ -30,14 +30,14 @@ import store
 
 FIRST_CHECK = "typesafe/jev-1.13"
 REVIEWER = "anthropic/claude-haiku-4.5"
-CHAT = "anthropic/claude-haiku-5.5"
+CHAT = "deepseek/deepseek-v4.1-flash"
 BASE = "https://openrouter.ai/api/v1"
 DECISIONS_URL = "https://openrouter.ai/api/alpha/decisions"
 DEFAULT_BUDGET = 10.0
 TIMEOUT = aiohttp.ClientTimeout(total=90)
 # Dollars per million tokens (in, out), used only when OpenRouter doesn't
 # say what a call cost.
-PRICES = {REVIEWER: (1.00, 5.00), CHAT: (0.10, 0.50)}
+PRICES = {REVIEWER: (1.00, 5.00), CHAT: (0.15, 0.60)}
 
 
 class Unavailable(Exception):
@@ -253,16 +253,19 @@ def _messages(system, turns):
     return messages
 
 
-async def converse(system, turns, tools, max_tokens=600):
-    """One turn of conversation with tools, through CHAT."""
+async def converse(system, turns, tools, max_tokens=600, model=None):
+    """One turn of conversation with tools, through CHAT (or `model`,
+    which chat_eval.py passes to compare others)."""
     now = time.time()
     _ready(now)
-    payload = {"model": CHAT, "messages": _messages(system, turns),
-               "max_tokens": max_tokens, "temperature": 0.7, **_extra(CHAT)}
+    model = model or CHAT
+    payload = {"model": model, "messages": _messages(system, turns),
+               "max_tokens": max_tokens, "temperature": 0.7, **_extra(model)}
     if tools:
         payload["tools"] = [{"type": "function", "function": tool} for tool in tools]
     data = await _post(f"{BASE}/chat/completions", payload)
-    _bill(CHAT, data.get("usage") or {}, now)
+    usage = data.get("usage") or {}
+    _bill(model, usage, now)
     choices = data.get("choices") or []
     if not choices:
         return Reply()

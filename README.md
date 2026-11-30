@@ -173,7 +173,8 @@ another server needs no code change.
 Everything goes through the owner's OpenRouter key and monthly budget
 (`ai.py`), and only to providers with zero data retention: they keep
 nothing members write. The budget records what OpenRouter actually
-billed. Chat is Claude Haiku 5.5, a few hundredths of a cent an answer:
+billed. Chat is DeepSeek V4.1 Flash, picked with `chat_eval.py` because
+it writes Libanezy best, at about 0.03 of a cent an answer:
 a member's request carries about 1,900 tokens of instructions and tools,
 an admin's about 3,100. Jev does the first check; Claude Haiku 4.5 does
 the second look and writes Saheb's replies to flagged messages. When the budget is spent, the AI
@@ -201,6 +202,7 @@ pauses until next month.
 | `store.py` | Saves state as JSON files on the volume |
 | `health.py` | `/healthz`, for Railway |
 | `calibrate.py` | Scores example messages with the real first check |
+| `chat_eval.py` | Compares chat models on example messages: tool, script, the answer itself, speed, cost |
 | `fakes.py`, `test_*.py` | Tests that need no network, no keys and no Discord server |
 
 ## Running it
@@ -225,6 +227,7 @@ python3 -m venv .venv
 .venv/bin/python -W ignore -m unittest     # tests
 .venv/bin/python bot.py                    # needs DISCORD_TOKEN in .env
 OPENROUTER_API_KEY=sk-or-... .venv/bin/python calibrate.py
+OPENROUTER_API_KEY=sk-or-... .venv/bin/python chat_eval.py   # compare chat models
 ```
 
 ## Hosting on Railway

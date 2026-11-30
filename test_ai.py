@@ -50,7 +50,7 @@ class Budget(fakes.StoreCase):
         sent = post.call_args.args[1]
         self.assertEqual(sent["messages"][1]["content"][1]["type"], "image_url")
         self.assertEqual(sent["provider"]["zdr"], True)
-        self.assertNotIn("reasoning", sent)  # Claude answers without thinking as it is
+        self.assertEqual(sent["reasoning"], {"enabled": False})
         messages = ai._messages("s", [ai.answered(reply),
                                       ai.returned([{"id": "c1", "result": "{}"}])])
         self.assertIs(messages[1], raw)
