@@ -2,11 +2,10 @@
 
 Telling Saheb about someone in chat only gives it your word, and a member
 could lie to get someone else in trouble. A flag gives it the message
-itself: the moderator reads it and the conversation before it and judges
-it like an AutoMod alert (moderator.handle_flag). Saheb then either
-replies to it, or scolds its author and acts, at most a warning or a
-`flag_timeout_minutes` timeout. Who flagged it is never part of the
-judgement.
+itself: it reads it and the conversation before it and judges it like an
+AutoMod alert (moderator.handle_flag). Then it either tells the admins and
+scolds the author, or replies that no rule was broken. Who flagged it is
+never part of the judgement, and the admins aren't told either.
 
 The bot takes the 🚩 straight off again, so the author doesn't see who
 flagged them and nobody piles on. Each message is judged once, only if it
@@ -14,15 +13,13 @@ is recent, and each member can flag a few an hour, because every judgement
 costs the owner's AI budget.
 """
 
-import asyncio
 import collections
 import logging
 import time
 
 import discord
 
-import cases
-import layout
+import config
 import moderator
 
 log = logging.getLogger("flags")
@@ -55,7 +52,7 @@ def judged(message_id, now):
 
 
 async def on_reaction(payload: discord.RawReactionActionEvent, client):
-    if str(payload.emoji) != FLAG or payload.guild_id != layout.home_id():
+    if str(payload.emoji) != FLAG or payload.guild_id != config.home_id():
         return
     flagger = payload.member
     if flagger is None or flagger.bot:
@@ -78,8 +75,7 @@ async def on_reaction(payload: discord.RawReactionActionEvent, client):
             or not message.content.strip()):
         return
     now = time.time()
-    if (now - message.created_at.timestamp() > MAX_AGE or judged(message.id, now)
-            or cases.about_message(message.id)):
+    if now - message.created_at.timestamp() > MAX_AGE or judged(message.id, now):
         return
     if not allowed(flagger.id, now):
         try:
@@ -89,8 +85,7 @@ async def on_reaction(payload: discord.RawReactionActionEvent, client):
             pass
         return
     _judged[message.id] = now
-    lock = moderator._locks.setdefault(author.id, asyncio.Lock())
-    async with lock:
+    async with moderator.lock(author.id):
         try:
             await moderator.handle_flag(message)
         except Exception as e:
