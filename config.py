@@ -26,8 +26,8 @@ log = logging.getLogger("config")
 
 ADMIN_CHANNEL_NAME = "saheb-admin"
 # What /setup can point somewhere, and what it can clear again.
-CHANNELS = ("admin_channel", "greeting_channel", "politics_channel")
-CLEARABLE = ("admin_role", "greeting_channel", "politics_channel")
+CHANNELS = ("admin_channel", "politics_channel")
+CLEARABLE = ("admin_role", "politics_channel")
 
 
 def _saved():
@@ -136,7 +136,6 @@ def summary(guild):
     return (f"Admin channel: {shown('admin_channel', '#')}\n"
             f"Admin role (pinged on a report): {shown('admin_role', '@&')}"
             + ("" if get("admin_role") else ", so the owner is pinged") + "\n"
-            f"Greeting channel: {shown('greeting_channel', '#')}\n"
             f"Politics channel (sectarian talk is never flagged in it): "
             f"{shown('politics_channel', '#')}")
 
@@ -151,7 +150,6 @@ def setup(tree, on_change):
     @app_commands.describe(
         admin_channel="Where AutoMod alerts and Saheb's reports go",
         admin_role="The role Saheb pings on a report",
-        greeting_channel="Where the daily greeting is said",
         politics_channel="Where sectarian and political talk is never flagged",
         clear="Unset one of these")
     @app_commands.choices(clear=[app_commands.Choice(name=n.replace("_", " "), value=n)
@@ -159,7 +157,6 @@ def setup(tree, on_change):
     async def setup_command(interaction: discord.Interaction,
                             admin_channel: discord.TextChannel = None,
                             admin_role: discord.Role = None,
-                            greeting_channel: discord.TextChannel = None,
                             politics_channel: discord.TextChannel = None,
                             clear: app_commands.Choice[str] = None):
         if not is_admin(interaction.user):
@@ -167,7 +164,6 @@ def setup(tree, on_change):
                 "Only an admin can change the setup.", ephemeral=True)
         await interaction.response.defer(ephemeral=True, thinking=True)
         for name, value in (("admin_channel", admin_channel), ("admin_role", admin_role),
-                            ("greeting_channel", greeting_channel),
                             ("politics_channel", politics_channel)):
             if value is not None:
                 put(name, value.id)
