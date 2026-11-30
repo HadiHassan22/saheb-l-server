@@ -26,8 +26,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python bot.py        # needs DISCORD_TOKEN in .env
 ```
 
-Python 3.13, discord.py 2.7, `unittest` only. `calibrate.py` calls real
-models and costs money; run it only when asked.
+Python 3.13, discord.py 2.7, `unittest` only. `calibrate.py` and
+`chat_eval.py` call real models and cost money; run them only when asked.
 
 ## Architecture
 
